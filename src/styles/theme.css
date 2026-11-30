@@ -262,3 +262,21 @@ button:disabled { cursor: default; opacity: .38; }
   .explore-card { padding: 9px; }
   .explore-card > .artwork { width: 52px; }
 }
+
+
+/* Artist and album catalogue detail */
+.track-metadata { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.track-metadata button { padding: 0; background: transparent; color: var(--exho-muted); font-size: inherit; text-align: left; }
+.track-metadata button:hover { color: var(--exho-accent); text-decoration: underline; }
+.catalog-detail { max-width: 1050px; min-height: 60vh; margin: 4px auto; }
+.detail-back { display: inline-block; margin-bottom: 22px; }
+.catalog-detail-hero { display: flex; align-items: center; gap: 22px; margin: 18px 0 30px; padding: 22px; border: 1px solid var(--exho-line); border-radius: 18px; background: linear-gradient(120deg, rgba(201,243,107,.09), rgba(255,255,255,.015)); }
+.catalog-detail-hero > img, .catalog-detail-hero > .artwork { width: 132px; height: 132px; flex: 0 0 auto; border-radius: 14px; object-fit: cover; }
+.catalog-detail-hero h2 { margin: 0 0 8px; font: 750 30px Manrope, sans-serif; letter-spacing: -.05em; }
+.catalog-detail-hero p { margin: 0; color: var(--exho-muted); font-size: 11px; }
+.detail-search { margin-top: 22px; }
+@media (max-width: 700px) {
+  .catalog-detail-hero { gap: 14px; padding: 13px; }
+  .catalog-detail-hero > img, .catalog-detail-hero > .artwork { width: 88px; height: 88px; }
+  .catalog-detail-hero h2 { font-size: 22px; }
+}
