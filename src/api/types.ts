@@ -17,6 +17,8 @@ export interface Track {
   playbackAvailability: PlaybackAvailability;
   isrc?: string;
   releaseDate?: string;
+  artistId?: number;
+  collectionId?: number;
 }
 
 export interface SearchOptions {
