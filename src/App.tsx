@@ -44,6 +44,9 @@ function App() {
   const [catalogueTracks, setCatalogueTracks] = useState<Track[]>([]);
   const [catalogueBusy, setCatalogueBusy] = useState(false);
   const [catalogueError, setCatalogueError] = useState<string | null>(null);
+  const [homeDiscoveries, setHomeDiscoveries] = useState<Track[]>([]);
+  const [homeBusy, setHomeBusy] = useState(false);
+  const [homeError, setHomeError] = useState<string | null>(null);
   const player = usePlayer();
 
   async function refreshLibrary() {
@@ -62,6 +65,26 @@ function App() {
     } finally { setLibraryBusy(false); }
   }
   useEffect(() => { void refreshLibrary(); }, []);
+
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setHomeBusy(true);
+    const discoveryTerms = ["indie pop", "chill electronic", "alternative rock", "hip hop"];
+    void Promise.all(discoveryTerms.map((term) => musicApi.search(term, { limit: 6, signal: controller.signal })))
+      .then((groups) => {
+        if (controller.signal.aborted) return;
+        const tracks = groups.flatMap((group) => group.tracks);
+        const unique = Array.from(new Map(tracks.map((track) => [track.id, track])).values());
+        setHomeDiscoveries(unique);
+        setHomeError(unique.length ? null : "The catalogue did not return discovery tracks. Try Search instead.");
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setHomeError(error instanceof Error ? error.message : "Discovery could not be loaded.");
+      })
+      .finally(() => { if (!controller.signal.aborted) setHomeBusy(false); });
+    return () => controller.abort();
+  }, []);
 
   async function runSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -234,7 +257,8 @@ function App() {
             <div className="hero-art" aria-hidden="true"><div className="hero-orbit hero-orbit--one" /><div className="hero-orbit hero-orbit--two" /><div className="hero-disc"><span>EXHO</span></div><span className="hero-star hero-star--one">✳</span><span className="hero-star hero-star--two">✦</span><span className="hero-coordinate">SOUND / 001</span></div><div className="hero-index">01 <span /> 04</div>
           </section>
           <section className="section-block"><div className="section-heading"><div><span className="eyebrow">A LITTLE BIT OF EVERYTHING</span><h2>Quick picks</h2></div><button className="text-link" type="button" onClick={() => setActiveNav("Search")}>Find tracks <span>↗</span></button></div><div className="quick-grid">{["Late night drive", "Soft focus", "New energy", "Slow mornings"].map((name, index) => <button className="quick-card" key={name} type="button" onClick={() => { setQuery(name); setActiveNav("Search"); }}><Artwork tone={["one", "two", "three", "four"][index]} /><span>{name}</span><span className="quick-arrow">↗</span></button>)}</div></section>
-          <section className="section-block trending-block"><div className="section-heading"><div><span className="eyebrow">WHAT'S MOVING</span><h2>Trending now</h2></div><span className="coming-label">DISCOVERY COMING NEXT</span></div><div className="empty-state"><span className="empty-symbol">✳</span><div><strong>Your next favourite is out there.</strong><p>Live charts and personalised discovery are planned for a later build.</p></div></div></section></>}
+          <section className="section-block trending-block"><div className="section-heading"><div><span className="eyebrow">FROM THE MUSIC CATALOGUE</span><h2>Discover something new</h2></div><button className="text-link" type="button" onClick={() => setActiveNav("Explore")}>Explore genres <span>↗</span></button></div>{homeBusy ? <div className="search-message">Finding tracks across a few genres…</div> : homeError ? <div className="search-message">{homeError}</div> : <TrackRows tracks={homeDiscoveries} />}</section>
+           <section className="section-block"><div className="section-heading"><div><span className="eyebrow">BACK TO YOUR SOUND</span><h2>Recently played</h2></div><button className="text-link" type="button" onClick={() => { setLibraryTab("Recently played"); setActiveNav("Library"); }}>View history <span>↗</span></button></div>{recentTracks.length ? <TrackRows tracks={recentTracks.slice(0, 5)} /> : <div className="empty-state"><span className="empty-symbol">◷</span><div><strong>Your listening history starts here.</strong><p>Play a track preview and it will be saved on this device.</p></div></div>}</section></>}
         </div>
       </main>
       <nav className="mobile-nav" aria-label="Mobile navigation">{navItems.map((item) => <button className={activeNav === item.label ? "is-active" : ""} key={item.label} onClick={() => setActiveNav(item.label)} type="button"><span aria-hidden="true">{item.icon}</span><small>{item.label}</small></button>)}</nav>
