@@ -74,7 +74,7 @@ function App() {
     void Promise.all(discoveryTerms.map((term) => musicApi.search(term, { limit: 6, signal: controller.signal })))
       .then((groups) => {
         if (controller.signal.aborted) return;
-        const tracks = groups.flatMap((group) => group.tracks);
+        const tracks = groups.flatMap((group) => group.flatMap((result) => result.tracks));
         const unique = Array.from(new Map(tracks.map((track) => [track.id, track])).values());
         setHomeDiscoveries(unique);
         setHomeError(unique.length ? null : "The catalogue did not return discovery tracks. Try Search instead.");
