@@ -181,3 +181,34 @@ button:disabled { cursor: default; opacity: .38; }
   .mini-art-image { width: 42px; height: 42px; }
   .mini-track-copy .player-error { display: none; }
 }
+
+
+/* Search and catalogue results */
+.search-page { max-width: 1050px; min-height: 60vh; margin: 4px auto; }
+.music-search-form { display: flex; align-items: center; gap: 12px; margin-top: 25px; padding: 9px 10px 9px 17px; border: 1px solid rgba(201,243,107,.2); border-radius: 14px; background: #121815; }
+.music-search-form > span { color: var(--exho-accent); font-size: 22px; }
+.music-search-form input { flex: 1; min-width: 0; padding: 10px 0; border: 0; outline: 0; background: transparent; color: var(--exho-text); font-size: 13px; }
+.music-search-form input::placeholder { color: #68736b; }
+.music-search-form button { padding: 11px 19px; border-radius: 9px; background: var(--exho-accent); color: #17200d; font-size: 11px; font-weight: 800; }
+.music-search-form button:disabled { opacity: .5; }
+.search-disclaimer { margin: 10px 2px 22px; color: var(--exho-muted); font-size: 9px; line-height: 1.5; }
+.search-message { padding: 14px 16px; border: 1px solid var(--exho-line); border-radius: 10px; color: #c4cfc7; font-size: 11px; }
+.search-results { display: grid; gap: 7px; }
+.search-result { display: flex; align-items: center; gap: 13px; min-width: 0; padding: 9px 11px; border: 1px solid var(--exho-line); border-radius: 12px; background: #111613; }
+.search-result > img, .search-result > .artwork { width: 49px; height: 49px; flex: 0 0 auto; border-radius: 8px; object-fit: cover; }
+.search-result-info { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.search-result-info strong { overflow: hidden; color: var(--exho-text); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.search-result-info span { overflow: hidden; color: var(--exho-muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.search-result-info small { color: var(--exho-accent); font-size: 7px; letter-spacing: .12em; }
+.result-like, .result-play { width: 33px; height: 33px; flex: 0 0 auto; border: 1px solid var(--exho-line); border-radius: 50%; background: #1a211c; color: #b6c0b7; font-size: 14px; }
+.result-play { border: 0; background: var(--exho-accent); color: #17200d; font-size: 10px; }
+.result-play:disabled { opacity: .3; }
+@media (max-width: 700px) {
+  .search-page { margin: 2px 0; }
+  .music-search-form { gap: 8px; padding: 7px 8px 7px 12px; }
+  .music-search-form input { font-size: 11px; }
+  .music-search-form button { padding: 10px 13px; }
+  .search-result { gap: 9px; padding: 8px; }
+  .search-result > img, .search-result > .artwork { width: 43px; height: 43px; }
+  .result-like, .result-play { width: 30px; height: 30px; }
+}
