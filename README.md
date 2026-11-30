@@ -1,35 +1,28 @@
-# EXHO
+# EXHO — Native Android
 
-A mobile-first, installable music application built with React, Vite and TypeScript.
+EXHO is being rebuilt as a **native Android music application**.
 
-## Development
+## Technology
+- Kotlin
+- Jetpack Compose + Material 3
+- AndroidX Media3 ExoPlayer
+- Room database and DataStore
+- Coroutines + Flow
 
-- `npm install`
-- `npm run dev`
+## Build
+Open the `android/` directory in Android Studio or run:
 
-## Validation
+```bash
+gradle --no-daemon -p android :app:assembleDebug
+```
 
-- `npm run typecheck`
-- `npm run build`
+APK output: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-## Architecture decisions
+## Product rules
+- Native Android UI; no WebView or Capacitor wrapper.
+- Use authorized audio URLs only; catalogue previews must be labelled as previews.
+- MediaSessionService owns background playback and media controls.
+- Room stores local library data. No login or custom backend is required for v1.
 
-- React + Vite + TypeScript; no Next.js server layer.
-- One central API facade will normalize provider metadata.
-- One global HTMLAudioElement will own playback.
-- IndexedDB will be the single application database.
-- The v1 application does not require a login or custom backend.
-- Provider adapters must only use authorized interfaces and playback URLs.
-
-## Build sequence
-
-1. Project foundation
-2. Responsive UI shell
-3. Unified metadata API
-4. Single-instance audio engine
-5. Home, search and discovery
-6. Artist and album pages
-7. Library and playlists
-8. Full player, lyrics and queue
-9. Offline support and settings
-10. QA, accessibility and performance
+## Status
+Native foundation established in the `native-kotlin-v1` branch. Features will be implemented incrementally and validated with Android CI.
