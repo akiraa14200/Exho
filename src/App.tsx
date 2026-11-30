@@ -178,7 +178,7 @@ function App() {
           {selectedArtist || selectedAlbum ? (() => {
             const knownTracks = [...results, ...likedTracks, ...recentTracks, ...activePlaylistTracks];
             const detailTracks = selectedArtist
-              ? knownTracks.filter((track) => track.artists.some((artist) => artist.toLowerCase() === selectedArtist.toLowerCase()))
+              ? knownTracks.filter((track) => track.artists.some((artist) => artist.toLowerCase() === selectedArtist.name.toLowerCase()))
               : knownTracks.filter((track) => track.album?.toLowerCase() === selectedAlbum?.title.toLowerCase() && track.artists.some((artist) => artist.toLowerCase() === selectedAlbum?.artist.toLowerCase()));
             const uniqueTracks = Array.from(new Map(detailTracks.map((track) => [track.id, track])).values());
             const title = selectedArtist?.name || selectedAlbum?.title || "";
