@@ -14,6 +14,8 @@ export interface RawTrackInput {
   playbackAvailability?: PlaybackAvailability;
   isrc?: string | null;
   releaseDate?: string | null;
+  artistId?: number | null;
+  collectionId?: number | null;
 }
 
 function safeHttpUrl(value?: string | null): string | undefined {
@@ -53,5 +55,7 @@ export function normalizeTrack(input: RawTrackInput): Track {
     playbackAvailability: audioUrl ? (input.playbackAvailability ?? "full") : "unavailable",
     ...(input.isrc?.trim() ? { isrc: input.isrc.trim() } : {}),
     ...(input.releaseDate?.trim() ? { releaseDate: input.releaseDate.trim() } : {}),
+    ...(typeof input.artistId === "number" && Number.isSafeInteger(input.artistId) ? { artistId: input.artistId } : {}),
+    ...(typeof input.collectionId === "number" && Number.isSafeInteger(input.collectionId) ? { collectionId: input.collectionId } : {}),
   };
 }
