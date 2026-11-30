@@ -39,6 +39,8 @@ function App() {
   const [libraryBusy, setLibraryBusy] = useState(false);
   const [libraryError, setLibraryError] = useState<string | null>(null);
   const [newPlaylistName, setNewPlaylistName] = useState("");
+  const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
+  const [selectedAlbum, setSelectedAlbum] = useState<{ title: string; artist: string } | null>(null);
   const player = usePlayer();
 
   async function refreshLibrary() {
@@ -112,7 +114,7 @@ function App() {
     return <div className="search-results">{tracks.map((track) => (
       <div className="search-result" key={track.id}>
         {track.artworkUrl ? <img src={track.artworkUrl} alt="" /> : <Artwork tone="placeholder" />}
-        <div className="search-result-info"><strong>{track.title}</strong><span>{track.artists.join(", ") || "Unknown artist"} · {track.album || track.provider}</span><small>{track.playbackAvailability === "preview" ? "PREVIEW AUDIO" : track.playbackAvailability === "full" ? "FULL TRACK" : "NO PLAYBACK SOURCE"}</small></div>
+        <div className="search-result-info"><strong>{track.title}</strong><span className="track-metadata">{track.artists.map((artist) => <button type="button" key={artist} onClick={() => { setSelectedArtist(artist); setSelectedAlbum(null); }}>{artist}</button>)}{track.album && <> · <button type="button" onClick={() => { setSelectedAlbum({ title: track.album!, artist: track.artists[0] || "Unknown artist" }); setSelectedArtist(null); }}>{track.album}</button></>}</span><small>{track.playbackAvailability === "preview" ? "PREVIEW AUDIO" : track.playbackAvailability === "full" ? "FULL TRACK" : "NO PLAYBACK SOURCE"}</small></div>
         {!removeFrom && playlists.length > 0 && <select className="playlist-select" aria-label={`Add ${track.title} to playlist`} defaultValue="" onChange={(event) => { if (event.target.value) void addTrackToPlaylist(track, event.target.value); }}><option value="">+ playlist</option>{playlists.map((list) => <option key={list.id} value={list.id}>{list.name}</option>)}</select>}
         {removeFrom && <button className="result-like" type="button" aria-label="Remove from playlist" onClick={() => void removeTrackFromPlaylist(removeFrom, track.id)}>−</button>}
         {!removeFrom && <button className="result-like" type="button" aria-label={likedIds.includes(track.id) ? "Unlike track" : "Like track"} disabled={likeBusy === track.id} onClick={() => void toggleLike(track)}>{likedIds.includes(track.id) ? "♥" : "♡"}</button>}
@@ -150,7 +152,26 @@ function App() {
           </div>
         </header>
         <div className="content-scroll">
-          {activeNav === "Explore" ? <section className="explore-page">
+          {selectedArtist || selectedAlbum ? (() => {
+            const knownTracks = [...results, ...likedTracks, ...recentTracks, ...activePlaylistTracks];
+            const detailTracks = selectedArtist
+              ? knownTracks.filter((track) => track.artists.some((artist) => artist.toLowerCase() === selectedArtist.toLowerCase()))
+              : knownTracks.filter((track) => track.album?.toLowerCase() === selectedAlbum?.title.toLowerCase() && track.artists.some((artist) => artist.toLowerCase() === selectedAlbum?.artist.toLowerCase()));
+            const uniqueTracks = Array.from(new Map(detailTracks.map((track) => [track.id, track])).values());
+            const title = selectedArtist || selectedAlbum?.title || "";
+            const subtitle = selectedArtist ? "ARTIST" : "ALBUM";
+            return <section className="catalog-detail">
+              <button className="text-link detail-back" type="button" onClick={() => { setSelectedArtist(null); setSelectedAlbum(null); }}>← Back</button>
+              <span className="eyebrow">{subtitle} · YOUR CATALOGUE</span>
+              <div className="catalog-detail-hero">
+                {uniqueTracks[0]?.artworkUrl ? <img src={uniqueTracks[0].artworkUrl} alt="" /> : <Artwork tone="two" />}
+                <div><h2>{title}</h2><p>{selectedArtist ? uniqueTracks.length + " track(s) found in your current catalogue" : "By " + selectedAlbum?.artist + " · " + uniqueTracks.length + " track(s)"}</p></div>
+              </div>
+              <div className="section-heading"><div><span className="eyebrow">AVAILABLE TRACKS</span><h2>{selectedArtist ? "Tracks by this artist" : "Album tracks"}</h2></div></div>
+              {uniqueTracks.length ? <TrackRows tracks={uniqueTracks} /> : <div className="search-message">No matching tracks are currently loaded. Search for this artist or album to add catalogue results here.</div>}
+              <button className="primary-button detail-search" type="button" onClick={() => { setQuery(title); setSelectedArtist(null); setSelectedAlbum(null); setActiveNav("Search"); }}>Search catalogue <span>↗</span></button>
+            </section>;
+          })() : activeNav === "Explore" ? <section className="explore-page">
             <span className="eyebrow">FOLLOW THE SOUND</span><h2>Explore music</h2>
             <p className="explore-intro">Pick a mood or genre to start discovering tracks from the catalogue.</p>
             <div className="explore-feature-grid">
