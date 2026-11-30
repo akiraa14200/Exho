@@ -1,5 +1,5 @@
 import { normalizeTrack } from "../normalize";
-import type { MusicProvider, SearchOptions, Track } from "../types";
+import type { SearchOptions, Track } from "../types";
 
 interface ITunesTrack {
   trackId?: number;
@@ -22,7 +22,7 @@ interface ITunesResponse {
   results?: ITunesTrack[];
 }
 
-export const itunesProvider: MusicProvider = {
+export const itunesProvider = {
   id: "itunes",
 
   async search(query: string, options: SearchOptions = {}): Promise<Track[]> {
