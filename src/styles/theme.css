@@ -1,0 +1,10 @@
+/* EXHO design tokens. Full theme and component styles arrive in STEP 2. */
+:root {
+  --exho-bg: #09090b;
+  --exho-surface: #121216;
+  --exho-surface-raised: #1a1a20;
+  --exho-text: #f5f5f7;
+  --exho-muted: #9696a1;
+  --exho-accent: #c6f36b;
+  --exho-radius-card: 18px;
+}
