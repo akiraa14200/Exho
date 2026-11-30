@@ -23,7 +23,7 @@ interface ITunesResponse {
 }
 
 export const itunesProvider = {
-  id: "itunes",
+  id: "itunes" as const,
 
   async search(query: string, options: SearchOptions = {}): Promise<Track[]> {
     const cleanedQuery = query.trim();
