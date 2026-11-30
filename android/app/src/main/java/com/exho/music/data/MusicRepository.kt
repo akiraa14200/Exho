@@ -12,8 +12,8 @@ class MusicRepository(
     private val catalog: ITunesCatalog = ITunesCatalog()
 ) {
     val library = dao.observeLibrary().map { rows -> rows.map { MusicTrack.fromEntity(it) } }
-    val favorites = dao.observeFavorites().map { rows -> rows.map(MusicTrack::fromEntity) }
-    val recent = dao.observeRecent().map { rows -> rows.map(MusicTrack::fromEntity) }
+    val favorites = dao.observeFavorites().map { rows -> rows.map { MusicTrack.fromEntity(it) } }
+    val recent = dao.observeRecent().map { rows -> rows.map { MusicTrack.fromEntity(it) } }
     val searchHistory = dao.observeSearchHistory()
     val playlists = dao.observePlaylists()
 
@@ -21,7 +21,7 @@ class MusicRepository(
         val q = query.trim()
         if (q.isEmpty()) return emptyList()
         dao.saveSearch(SearchHistoryEntity(q, System.currentTimeMillis()))
-        val local = dao.searchLibrary(q).map(MusicTrack::fromEntity)
+        val local = dao.searchLibrary(q).map { MusicTrack.fromEntity(it) }
         val remote = catalog.search(q)
         return (local + remote).distinctBy {
             "${it.title.lowercase()}|${it.artist.lowercase()}"
