@@ -1,29 +1,30 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { playerEngine, usePlayer } from "./player";
 
 type NavItem = "Home" | "Explore" | "Search" | "Library";
-
 const navItems: { label: NavItem; icon: string }[] = [
-  { label: "Home", icon: "⌂" },
-  { label: "Explore", icon: "◈" },
-  { label: "Search", icon: "⌕" },
-  { label: "Library", icon: "▤" },
+  { label: "Home", icon: "⌂" }, { label: "Explore", icon: "◈" },
+  { label: "Search", icon: "⌕" }, { label: "Library", icon: "▤" },
 ];
 
-function BrandMark() {
-  return <span className="brand-mark" aria-hidden="true">e</span>;
-}
-
+function BrandMark() { return <span className="brand-mark" aria-hidden="true">e</span>; }
 function IconButton({ label, children }: { label: string; children: ReactNode }) {
   return <button className="icon-button" type="button" aria-label={label}>{children}</button>;
 }
-
 function Artwork({ tone = "one", className = "" }: { tone?: string; className?: string }) {
   return <div className={`artwork artwork--${tone} ${className}`} aria-hidden="true"><span /></div>;
+}
+function formatTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 }
 
 function App() {
   const [activeNav, setActiveNav] = useState<NavItem>("Home");
+  const player = usePlayer();
+  const progress = player.duration > 0 ? (player.currentTime / player.duration) * 100 : 0;
 
   return (
     <div className="app-frame">
@@ -114,16 +115,30 @@ function App() {
 
       <footer className="mini-player" aria-label="Music player">
         <div className="mini-track">
-          <Artwork tone="placeholder" className="mini-art" />
-          <div><strong>Nothing playing yet</strong><span>Choose a track to get started</span></div>
+          {player.currentTrack?.artworkUrl
+            ? <img className="mini-art-image" src={player.currentTrack.artworkUrl} alt="" />
+            : <Artwork tone="placeholder" className="mini-art" />}
+          <div className="mini-track-copy">
+            <strong>{player.currentTrack?.title ?? "Nothing playing yet"}</strong>
+            <span>{player.currentTrack ? player.currentTrack.artists.join(", ") || "Unknown artist" : "Choose a track to get started"}</span>
+            {player.currentTrack?.playbackAvailability === "preview" && <small>PREVIEW</small>}
+            {player.error && <small className="player-error">{player.error}</small>}
+          </div>
         </div>
         <div className="mini-controls">
-          <button type="button" aria-label="Previous track" disabled>◀</button>
-          <button className="play-button" type="button" aria-label="Play" disabled>▶</button>
-          <button type="button" aria-label="Next track" disabled>▶</button>
+          <button type="button" aria-label="Previous track" disabled={!player.currentTrack} onClick={() => void playerEngine.previous().catch(() => undefined)}>◀</button>
+          <button className="play-button" type="button" aria-label={player.isPlaying ? "Pause" : "Play"} disabled={!player.currentTrack} onClick={() => void playerEngine.toggle().catch(() => undefined)}>{player.isPlaying ? "Ⅱ" : "▶"}</button>
+          <button type="button" aria-label="Next track" disabled={!player.currentTrack || player.queueIndex >= player.queue.length - 1} onClick={() => void playerEngine.next().catch(() => undefined)}>▶</button>
         </div>
-        <div className="mini-progress"><span /></div>
-        <div className="mini-extra"><span>--:--</span><span>◖))</span></div>
+        <div className="mini-progress-wrap">
+          <span>{formatTime(player.currentTime)}</span>
+          <input className="mini-progress" aria-label="Seek playback" type="range" min="0" max={player.duration || 0} step="0.1" value={Math.min(player.currentTime, player.duration || 0)} disabled={!player.currentTrack || !player.duration} onChange={(event) => playerEngine.seek(Number(event.target.value))} />
+          <span>{formatTime(player.duration)}</span>
+        </div>
+        <div className="mini-extra">
+          <button type="button" aria-label={player.muted ? "Unmute" : "Mute"} onClick={() => playerEngine.toggleMute()}>{player.muted ? "◖×" : "◖))"}</button>
+          <input aria-label="Volume" type="range" min="0" max="1" step="0.01" value={player.muted ? 0 : player.volume} onChange={(event) => playerEngine.setVolume(Number(event.target.value))} />
+        </div>
       </footer>
     </div>
   );
