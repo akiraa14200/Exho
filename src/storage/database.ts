@@ -79,7 +79,7 @@ export async function withStore<T>(
 export async function withStores<T>(
   storeNames: string[],
   mode: IDBTransactionMode,
-  action: (stores: Record<string, IDBObjectStore>) => IDBRequest<T>,
+  action: (stores: Record<string, IDBObjectStore>) => IDBRequest<any>,
 ): Promise<T> {
   const db = await openDatabase();
 
