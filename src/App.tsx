@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { playerEngine, usePlayer } from "./player";
+import { musicApi } from "./api/musicApi";
+import type { Track } from "./api/types";
+import { musicStorage } from "./storage";
 
 type NavItem = "Home" | "Explore" | "Search" | "Library";
 const navItems: { label: NavItem; icon: string }[] = [
@@ -23,6 +26,48 @@ function formatTime(seconds: number): string {
 
 function App() {
   const [activeNav, setActiveNav] = useState<NavItem>("Home");
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Track[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [likedIds, setLikedIds] = useState<string[]>([]);
+  const [likeBusy, setLikeBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void musicStorage.getLikedTracks().then((tracks) => { if (active) setLikedIds(tracks.map((track) => track.id)); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
+  async function runSearch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const term = query.trim();
+    if (!term) { setResults([]); setSearchError(null); return; }
+    setSearching(true);
+    setSearchError(null);
+    try {
+      const grouped = await musicApi.search(term, { limit: 30 });
+      const tracks = grouped.flatMap((group) => group.tracks);
+      setResults(tracks);
+      if (tracks.length === 0) {
+        const providerErrors = grouped.map((group) => group.error).filter(Boolean);
+        setSearchError(providerErrors.length ? providerErrors.join(" · ") : "No tracks found. Try another search.");
+      }
+    } catch (error) {
+      setSearchError(error instanceof Error ? error.message : "Search could not be completed.");
+      setResults([]);
+    } finally { setSearching(false); }
+  }
+
+  async function toggleLike(track: Track) {
+    setLikeBusy(track.id);
+    const liked = !likedIds.includes(track.id);
+    try {
+      await musicStorage.setLiked(track, liked);
+      setLikedIds((current) => liked ? [...current, track.id] : current.filter((id) => id !== track.id));
+    } catch { setSearchError("Could not update your local library. Please try again."); }
+    finally { setLikeBusy(null); }
+  }
   const player = usePlayer();
   const progress = player.duration > 0 ? (player.currentTime / player.duration) * 100 : 0;
 
