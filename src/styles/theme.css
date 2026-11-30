@@ -239,3 +239,26 @@ button:disabled { cursor: default; opacity: .38; }
   .playlist-create button { padding-inline: 10px; font-size: 9px; }
   .playlist-select { max-width: 85px; font-size: 8px; }
 }
+
+
+/* Explore discovery */
+.explore-page { max-width: 1050px; min-height: 60vh; margin: 4px auto; }
+.explore-page > h2 { margin: 7px 0 8px; font: 750 30px Manrope, sans-serif; letter-spacing: -.055em; }
+.explore-intro { margin: 0 0 24px; color: var(--exho-muted); font-size: 11px; }
+.explore-feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.explore-card { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 12px; border: 1px solid var(--exho-line); border-radius: 14px; background: #121815; color: var(--exho-text); text-align: left; transition: .18s ease; }
+.explore-card:hover { border-color: rgba(201,243,107,.35); transform: translateY(-2px); }
+.explore-card > .artwork { width: 64px; }
+.explore-card > span:nth-child(2) { display: grid; flex: 1; gap: 5px; min-width: 0; }
+.explore-card strong { font-size: 12px; }
+.explore-card small { color: var(--exho-muted); font-size: 9px; }
+.explore-card b { color: var(--exho-accent); font-size: 15px; }
+.explore-note { display: flex; align-items: center; gap: 13px; margin-top: 25px; padding: 16px; border: 1px solid var(--exho-line); border-radius: 13px; background: rgba(255,255,255,.02); }
+.explore-note strong { font-size: 11px; }
+.explore-note p { margin: 5px 0 0; color: var(--exho-muted); font-size: 9px; line-height: 1.5; }
+@media (max-width: 700px) {
+  .explore-page > h2 { font-size: 25px; }
+  .explore-feature-grid { grid-template-columns: 1fr; gap: 8px; }
+  .explore-card { padding: 9px; }
+  .explore-card > .artwork { width: 52px; }
+}
