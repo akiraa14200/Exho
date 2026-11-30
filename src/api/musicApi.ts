@@ -3,6 +3,16 @@ import type { MusicProvider, ProviderSearchResult, SearchOptions, Track } from "
 
 const providers: MusicProvider[] = [itunesProvider];
 
+function deduplicateTracks(tracks: Track[]): Track[] {
+  const seen = new Set<string>();
+  return tracks.filter((track) => {
+    const key = track.isrc?.toLowerCase() || `${track.title.toLowerCase()}|${track.artists.join(",").toLowerCase()}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export const musicApi = {
   async search(query: string, options: SearchOptions = {}): Promise<ProviderSearchResult[]> {
     const cleanedQuery = query.trim();
@@ -11,9 +21,10 @@ export const musicApi = {
     return Promise.all(
       providers.map(async (provider): Promise<ProviderSearchResult> => {
         try {
+          const tracks = await provider.search(cleanedQuery, options);
           return {
             provider: provider.id,
-            tracks: await provider.search(cleanedQuery, options),
+            tracks: deduplicateTracks(tracks),
           };
         } catch (error) {
           return {
@@ -28,7 +39,7 @@ export const musicApi = {
 
   async searchTracks(query: string, options: SearchOptions = {}): Promise<Track[]> {
     const results = await this.search(query, options);
-    return results.flatMap((result) => result.tracks);
+    return deduplicateTracks(results.flatMap((result) => result.tracks));
   },
 
   getProviders(): string[] {
