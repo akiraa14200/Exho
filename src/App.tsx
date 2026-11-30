@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { playerEngine, usePlayer } from "./player";
 import { musicApi } from "./api/musicApi";
 import type { Track } from "./api/types";
@@ -39,7 +39,7 @@ function App() {
     return () => { active = false; };
   }, []);
 
-  async function runSearch(event: React.FormEvent<HTMLFormElement>) {
+  async function runSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const term = query.trim();
     if (!term) { setResults([]); setSearchError(null); return; }
@@ -69,7 +69,7 @@ function App() {
     finally { setLikeBusy(null); }
   }
   const player = usePlayer();
-  const progress = player.duration > 0 ? (player.currentTime / player.duration) * 100 : 0;
+
 
   return (
     <div className="app-frame">
