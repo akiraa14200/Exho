@@ -212,3 +212,30 @@ button:disabled { cursor: default; opacity: .38; }
   .search-result > img, .search-result > .artwork { width: 43px; height: 43px; }
   .result-like, .result-play { width: 30px; height: 30px; }
 }
+
+
+/* Library and playlist views */
+.library-page { max-width: 1050px; min-height: 60vh; margin: 4px auto; }
+.library-page > h2, .search-page > h2 { margin: 7px 0 22px; font: 750 30px Manrope, sans-serif; letter-spacing: -.055em; }
+.library-tabs { display: flex; gap: 7px; margin: 0 0 20px; border-bottom: 1px solid var(--exho-line); }
+.library-tabs button { padding: 11px 15px; border-bottom: 2px solid transparent; background: transparent; color: var(--exho-muted); font-size: 11px; }
+.library-tabs button.is-active { border-color: var(--exho-accent); color: var(--exho-accent); }
+.playlist-create { display: flex; gap: 9px; margin: 0 0 18px; }
+.playlist-create input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--exho-line); border-radius: 10px; outline: 0; background: #121815; color: var(--exho-text); }
+.playlist-create button { padding: 0 16px; border-radius: 9px; background: var(--exho-accent); color: #17200d; font-size: 10px; font-weight: 800; }
+.playlist-list { display: grid; gap: 8px; }
+.playlist-row { display: flex; align-items: center; gap: 10px; padding: 9px; border: 1px solid var(--exho-line); border-radius: 12px; background: #111613; }
+.playlist-row > button:first-child { display: flex; flex: 1; align-items: center; gap: 12px; background: transparent; color: var(--exho-text); text-align: left; }
+.playlist-row > button:first-child > span:last-child { display: grid; gap: 5px; }
+.playlist-row strong { font-size: 11px; }
+.playlist-row small { color: var(--exho-muted); font-size: 9px; }
+.playlist-art { display: grid; width: 43px; height: 43px; place-items: center; border-radius: 9px; background: var(--exho-accent-soft); color: var(--exho-accent); font-size: 20px; }
+.playlist-select { max-width: 112px; padding: 7px 5px; border: 1px solid var(--exho-line); border-radius: 8px; background: #1a211c; color: #b6c0b7; font-size: 9px; }
+.playlist-detail { margin-top: 18px; }
+@media (max-width: 700px) {
+  .library-page > h2, .search-page > h2 { font-size: 25px; }
+  .library-tabs { overflow-x: auto; }
+  .library-tabs button { flex: 0 0 auto; padding-inline: 11px; }
+  .playlist-create button { padding-inline: 10px; font-size: 9px; }
+  .playlist-select { max-width: 85px; font-size: 8px; }
+}
