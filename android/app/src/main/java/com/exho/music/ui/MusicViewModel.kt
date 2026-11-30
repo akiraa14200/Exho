@@ -25,6 +25,8 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     val searchHistory = repository.searchHistory.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val playlists = repository.playlists.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    private val _query = MutableStateFlow("")
+    val query = _query.asStateFlow()
     private val _results = MutableStateFlow<List<MusicTrack>>(emptyList())
     val results = _results.asStateFlow()
     private val _searching = MutableStateFlow(false)
@@ -34,6 +36,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     private var searchJob: Job? = null
 
     fun search(query: String) {
+        _query.value = query
         searchJob?.cancel()
         if (query.isBlank()) {
             _results.value = emptyList()

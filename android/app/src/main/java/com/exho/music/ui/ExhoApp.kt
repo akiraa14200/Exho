@@ -49,6 +49,7 @@ fun ExhoRoot(
     val recent by musicViewModel.recent.collectAsState()
     val playlists by musicViewModel.playlists.collectAsState()
     val results by musicViewModel.results.collectAsState()
+    val searchQuery by musicViewModel.query.collectAsState()
     val searching by musicViewModel.searching.collectAsState()
     val searchError by musicViewModel.error.collectAsState()
     val playback by playbackViewModel.state.collectAsState()
@@ -114,7 +115,7 @@ fun ExhoRoot(
                     musicViewModel.search(query)
                 }
                 ExhoTab.Search -> SearchScreen(
-                    results, searching, searchError,
+                    searchQuery, results, searching, searchError,
                     library.map { it.id }.toSet(),
                     favorites.map { it.id }.toSet(),
                     musicViewModel::search,
@@ -240,11 +241,10 @@ private fun HomeScreen(recent: List<MusicTrack>, libraryCount: Int, onSearch: ()
 @Composable
 private fun MoodCard(title: String, subtitle: String, tint: Color, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(18.dp))
+        modifier.height(112.dp).clip(RoundedCornerShape(18.dp))
             .background(Brush.linearGradient(listOf(tint, Color(0xFF172019))))
             .clickable(onClick = onClick)
-            .padding(15.dp)
-            .then(modifier),
+            .padding(15.dp),
         verticalArrangement = Arrangement.Bottom
     ) {
         Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -282,6 +282,7 @@ private fun ExploreScreen(onGenre: (String) -> Unit) {
 
 @Composable
 private fun SearchScreen(
+    query: String,
     results: List<MusicTrack>,
     searching: Boolean,
     error: String?,
@@ -292,12 +293,11 @@ private fun SearchScreen(
     onSave: (MusicTrack) -> Unit,
     onFavorite: (MusicTrack) -> Unit
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Text("Search", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         OutlinedTextField(
             value = query,
-            onValueChange = { query = it; onSearch(it) },
+            onValueChange = onSearch,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             placeholder = { Text("Songs, artists, albums…", color = Color(0xFF78847A)) },
             leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Color(0xFFD5F77B)) },
