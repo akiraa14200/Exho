@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 type NavItem = "Home" | "Explore" | "Search" | "Library";
 
@@ -13,7 +14,7 @@ function BrandMark() {
   return <span className="brand-mark" aria-hidden="true">e</span>;
 }
 
-function IconButton({ label, children }: { label: string; children: React.ReactNode }) {
+function IconButton({ label, children }: { label: string; children: ReactNode }) {
   return <button className="icon-button" type="button" aria-label={label}>{children}</button>;
 }
 
@@ -27,29 +28,17 @@ function App() {
   return (
     <div className="app-frame">
       <aside className="sidebar">
-        <a className="brand" href="#" aria-label="EXHO home">
-          <BrandMark />
-          <span>EXHO</span>
-        </a>
+        <a className="brand" href="#" aria-label="EXHO home"><BrandMark /><span>EXHO</span></a>
         <p className="nav-caption">MENU</p>
         <nav className="side-nav" aria-label="Main navigation">
           {navItems.map((item) => (
-            <button
-              className={`nav-link ${activeNav === item.label ? "is-active" : ""}`}
-              key={item.label}
-              onClick={() => setActiveNav(item.label)}
-              type="button"
-            >
-              <span className="nav-icon" aria-hidden="true">{item.icon}</span>
-              {item.label}
+            <button className={`nav-link ${activeNav === item.label ? "is-active" : ""}`} key={item.label} onClick={() => setActiveNav(item.label)} type="button">
+              <span className="nav-icon" aria-hidden="true">{item.icon}</span>{item.label}
             </button>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <span className="status-dot" />
-            <span>YOUR SOUND. YOUR SPACE.</span>
-          </div>
+          <div className="sidebar-note"><span className="status-dot" /><span>YOUR SOUND. YOUR SPACE.</span></div>
           <span className="sidebar-version">EXHO · V1</span>
         </div>
       </aside>
@@ -76,16 +65,12 @@ function App() {
               <span className="pill-label"><span className="status-dot" /> THE SOUND OF NOW</span>
               <h2>Find your<br /><em>frequency.</em></h2>
               <p>A space for the songs that feel like you.</p>
-              <button className="primary-button" type="button" onClick={() => setActiveNav("Explore")}>
-                Explore music <span aria-hidden="true">↗</span>
-              </button>
+              <button className="primary-button" type="button" onClick={() => setActiveNav("Explore")}>Explore music <span aria-hidden="true">↗</span></button>
             </div>
             <div className="hero-art" aria-hidden="true">
-              <div className="hero-orbit hero-orbit--one" />
-              <div className="hero-orbit hero-orbit--two" />
+              <div className="hero-orbit hero-orbit--one" /><div className="hero-orbit hero-orbit--two" />
               <div className="hero-disc"><span>EXHO</span></div>
-              <span className="hero-star hero-star--one">✳</span>
-              <span className="hero-star hero-star--two">✦</span>
+              <span className="hero-star hero-star--one">✳</span><span className="hero-star hero-star--two">✦</span>
               <span className="hero-coordinate">SOUND / 001</span>
             </div>
             <div className="hero-index">01 <span /> 04</div>
