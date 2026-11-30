@@ -150,7 +150,23 @@ function App() {
           </div>
         </header>
         <div className="content-scroll">
-          {activeNav === "Search" ? <section className="search-page">
+          {activeNav === "Explore" ? <section className="explore-page">
+            <span className="eyebrow">FOLLOW THE SOUND</span><h2>Explore music</h2>
+            <p className="explore-intro">Pick a mood or genre to start discovering tracks from the catalogue.</p>
+            <div className="explore-feature-grid">
+              {[
+                { title: "Pop essentials", query: "pop hits", tone: "one", note: "Big hooks and familiar favourites" },
+                { title: "Indie discoveries", query: "indie alternative", tone: "two", note: "Fresh sounds beyond the mainstream" },
+                { title: "Hip-hop", query: "hip hop", tone: "three", note: "Beats, bars and new releases" },
+                { title: "Electronic", query: "electronic dance", tone: "four", note: "Energy for every hour" },
+                { title: "Lo-fi & chill", query: "lofi chill beats", tone: "two", note: "Settle into a slower rhythm" },
+                { title: "Rock", query: "rock classics", tone: "three", note: "Guitars, anthems and classics" },
+              ].map((item) => <button className="explore-card" key={item.title} type="button" onClick={() => { setQuery(item.query); setActiveNav("Search"); }}>
+                <Artwork tone={item.tone} /><span><strong>{item.title}</strong><small>{item.note}</small></span><b>↗</b>
+              </button>)}
+            </div>
+            <div className="explore-note"><span className="empty-symbol">✳</span><div><strong>Discovery is catalogue-powered.</strong><p>These collections start a search using the connected catalogue. Personalised recommendations and live charts are planned for a later stage.</p></div></div>
+          </section> : activeNav === "Search" ? <section className="search-page">
             <span className="eyebrow">FIND YOUR NEXT REPEAT</span><h2>Search music</h2>
             <form className="music-search-form" onSubmit={runSearch}><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Track, artist or album..." aria-label="Search tracks" /><button type="submit" disabled={searching}>{searching ? "Searching…" : "Search"}</button></form>
             <p className="search-disclaimer">Catalogue results currently use iTunes. Playback is limited to the preview audio supplied by the provider.</p>
