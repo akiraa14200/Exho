@@ -4,13 +4,14 @@ import { playerEngine, usePlayer } from "./player";
 import { musicApi } from "./api/musicApi";
 import type { Track } from "./api/types";
 import { musicStorage } from "./storage";
+import type { Playlist } from "./storage/schema";
 
 type NavItem = "Home" | "Explore" | "Search" | "Library";
+type LibraryTab = "Liked" | "Playlists" | "Recently played";
 const navItems: { label: NavItem; icon: string }[] = [
   { label: "Home", icon: "⌂" }, { label: "Explore", icon: "◈" },
   { label: "Search", icon: "⌕" }, { label: "Library", icon: "▤" },
 ];
-
 function BrandMark() { return <span className="brand-mark" aria-hidden="true">e</span>; }
 function IconButton({ label, children }: { label: string; children: ReactNode }) {
   return <button className="icon-button" type="button" aria-label={label}>{children}</button>;
@@ -20,10 +21,8 @@ function Artwork({ tone = "one", className = "" }: { tone?: string; className?: 
 }
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
-  const minutes = Math.floor(seconds / 60);
-  return `${minutes}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 }
-
 function App() {
   const [activeNav, setActiveNav] = useState<NavItem>("Home");
   const [query, setQuery] = useState("");
@@ -32,161 +31,155 @@ function App() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [likedIds, setLikedIds] = useState<string[]>([]);
   const [likeBusy, setLikeBusy] = useState<string | null>(null);
+  const [libraryTab, setLibraryTab] = useState<LibraryTab>("Liked");
+  const [likedTracks, setLikedTracks] = useState<Track[]>([]);
+  const [recentTracks, setRecentTracks] = useState<Track[]>([]);
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [selectedPlaylist, setSelectedPlaylist] = useState<string | null>(null);
+  const [libraryBusy, setLibraryBusy] = useState(false);
+  const [libraryError, setLibraryError] = useState<string | null>(null);
+  const [newPlaylistName, setNewPlaylistName] = useState("");
+  const player = usePlayer();
 
-  useEffect(() => {
-    let active = true;
-    void musicStorage.getLikedTracks().then((tracks) => { if (active) setLikedIds(tracks.map((track) => track.id)); }).catch(() => undefined);
-    return () => { active = false; };
-  }, []);
+  async function refreshLibrary() {
+    setLibraryBusy(true);
+    try {
+      const [liked, recent, lists] = await Promise.all([
+        musicStorage.getLikedTracks(), musicStorage.getRecentlyPlayed(), musicStorage.getPlaylists(),
+      ]);
+      setLikedTracks(liked);
+      setRecentTracks(recent);
+      setPlaylists(lists);
+      setLikedIds(liked.map((track) => track.id));
+      if (selectedPlaylist && !lists.some((list) => list.id === selectedPlaylist)) setSelectedPlaylist(null);
+    } catch {
+      setLibraryError("Your local library could not be loaded in this browser.");
+    } finally { setLibraryBusy(false); }
+  }
+  useEffect(() => { void refreshLibrary(); }, []);
 
   async function runSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const term = query.trim();
     if (!term) { setResults([]); setSearchError(null); return; }
-    setSearching(true);
-    setSearchError(null);
+    setSearching(true); setSearchError(null);
     try {
       const grouped = await musicApi.search(term, { limit: 30 });
       const tracks = grouped.flatMap((group) => group.tracks);
       setResults(tracks);
-      if (tracks.length === 0) {
-        const providerErrors = grouped.map((group) => group.error).filter(Boolean);
-        setSearchError(providerErrors.length ? providerErrors.join(" · ") : "No tracks found. Try another search.");
+      if (!tracks.length) {
+        const errors = grouped.map((group) => group.error).filter(Boolean);
+        setSearchError(errors.length ? errors.join(" · ") : "No tracks found. Try another search.");
       }
     } catch (error) {
       setSearchError(error instanceof Error ? error.message : "Search could not be completed.");
       setResults([]);
     } finally { setSearching(false); }
   }
-
   async function toggleLike(track: Track) {
     setLikeBusy(track.id);
     const liked = !likedIds.includes(track.id);
     try {
       await musicStorage.setLiked(track, liked);
-      setLikedIds((current) => liked ? [...current, track.id] : current.filter((id) => id !== track.id));
+      setLikedIds((items) => liked ? [...items, track.id] : items.filter((id) => id !== track.id));
+      await refreshLibrary();
     } catch { setSearchError("Could not update your local library. Please try again."); }
     finally { setLikeBusy(null); }
   }
-  const player = usePlayer();
+  async function createPlaylist(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!newPlaylistName.trim()) return;
+    try {
+      const list = await musicStorage.createPlaylist(newPlaylistName);
+      setNewPlaylistName(""); setSelectedPlaylist(list.id); setLibraryTab("Playlists");
+      await refreshLibrary();
+    } catch { setLibraryError("Could not create that playlist."); }
+  }
+  async function deletePlaylist(id: string) {
+    try { await musicStorage.deletePlaylist(id); setSelectedPlaylist(null); await refreshLibrary(); }
+    catch { setLibraryError("Could not delete the playlist."); }
+  }
+  async function addTrackToPlaylist(track: Track, playlistId: string) {
+    try { await musicStorage.addToPlaylist(playlistId, track); await refreshLibrary(); }
+    catch { setLibraryError("Could not add this track to the playlist."); }
+  }
+  async function removeTrackFromPlaylist(playlistId: string, trackId: string) {
+    try { await musicStorage.removeFromPlaylist(playlistId, trackId); await refreshLibrary(); }
+    catch { setLibraryError("Could not remove this track from the playlist."); }
+  }
 
+  function TrackRows({ tracks, removeFrom }: { tracks: Track[]; removeFrom?: string }) {
+    return <div className="search-results">{tracks.map((track) => (
+      <div className="search-result" key={track.id}>
+        {track.artworkUrl ? <img src={track.artworkUrl} alt="" /> : <Artwork tone="placeholder" />}
+        <div className="search-result-info"><strong>{track.title}</strong><span>{track.artists.join(", ") || "Unknown artist"} · {track.album || track.provider}</span><small>{track.playbackAvailability === "preview" ? "PREVIEW AUDIO" : track.playbackAvailability === "full" ? "FULL TRACK" : "NO PLAYBACK SOURCE"}</small></div>
+        {removeFrom && <button className="result-like" type="button" aria-label="Remove from playlist" onClick={() => void removeTrackFromPlaylist(removeFrom, track.id)}>−</button>}
+        {!removeFrom && <button className="result-like" type="button" aria-label={likedIds.includes(track.id) ? "Unlike track" : "Like track"} disabled={likeBusy === track.id} onClick={() => void toggleLike(track)}>{likedIds.includes(track.id) ? "♥" : "♡"}</button>}
+        <button className="result-play" type="button" aria-label={`Play ${track.title}`} disabled={!track.audioUrl || track.playbackAvailability === "unavailable"} onClick={() => void playerEngine.playTrack(track, tracks).catch(() => undefined)}>▶</button>
+      </div>
+    ))}</div>;
+  }
+
+  const activePlaylist = playlists.find((list) => list.id === selectedPlaylist) ?? null;
+  const [activePlaylistTracks, setActivePlaylistTracks] = useState<Track[]>([]);
+  useEffect(() => {
+    let active = true;
+    if (!activePlaylist) { setActivePlaylistTracks([]); return; }
+    void musicStorage.getTracks(activePlaylist.trackIds).then((tracks) => { if (active) setActivePlaylistTracks(tracks); });
+    return () => { active = false; };
+  }, [activePlaylist?.id, activePlaylist?.updatedAt]);
 
   return (
     <div className="app-frame">
       <aside className="sidebar">
         <a className="brand" href="#" aria-label="EXHO home"><BrandMark /><span>EXHO</span></a>
         <p className="nav-caption">MENU</p>
-        <nav className="side-nav" aria-label="Main navigation">
-          {navItems.map((item) => (
-            <button className={`nav-link ${activeNav === item.label ? "is-active" : ""}`} key={item.label} onClick={() => setActiveNav(item.label)} type="button">
-              <span className="nav-icon" aria-hidden="true">{item.icon}</span>{item.label}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-note"><span className="status-dot" /><span>YOUR SOUND. YOUR SPACE.</span></div>
-          <span className="sidebar-version">EXHO · V1</span>
-        </div>
+        <nav className="side-nav" aria-label="Main navigation">{navItems.map((item) => (
+          <button className={`nav-link ${activeNav === item.label ? "is-active" : ""}`} key={item.label} onClick={() => setActiveNav(item.label)} type="button"><span className="nav-icon" aria-hidden="true">{item.icon}</span>{item.label}</button>
+        ))}</nav>
+        <div className="sidebar-bottom"><div className="sidebar-note"><span className="status-dot" /><span>YOUR SOUND. YOUR SPACE.</span></div><span className="sidebar-version">EXHO · V1</span></div>
       </aside>
-
       <main className="main-panel">
         <header className="topbar">
           <div className="mobile-brand"><BrandMark /><strong>EXHO</strong></div>
-          <div className="topbar-greeting">
-            <span className="eyebrow">YOUR PERSONAL SOUNDSPACE</span>
-            <h1>{activeNav === "Home" ? "Good music, good mood." : activeNav}</h1>
-          </div>
+          <div className="topbar-greeting"><span className="eyebrow">YOUR PERSONAL SOUNDSPACE</span><h1>{activeNav === "Home" ? "Good music, good mood." : activeNav}</h1></div>
           <div className="topbar-actions">
-            <button className="search-trigger" type="button" onClick={() => setActiveNav("Search")}>
-              <span aria-hidden="true">⌕</span><span>Search your sound</span><kbd>⌘ K</kbd>
-            </button>
-            <IconButton label="Notifications">♧</IconButton>
-            <button className="avatar-button" type="button" aria-label="Profile">R</button>
+            <button className="search-trigger" type="button" onClick={() => setActiveNav("Search")}><span aria-hidden="true">⌕</span><span>Search your sound</span><kbd>⌘ K</kbd></button>
+            <IconButton label="Notifications">♧</IconButton><button className="avatar-button" type="button" aria-label="Profile">R</button>
           </div>
         </header>
-
         <div className="content-scroll">
-          <section className="hero-section">
-            <div className="hero-copy">
-              <span className="pill-label"><span className="status-dot" /> THE SOUND OF NOW</span>
-              <h2>Find your<br /><em>frequency.</em></h2>
-              <p>A space for the songs that feel like you.</p>
-              <button className="primary-button" type="button" onClick={() => setActiveNav("Explore")}>Explore music <span aria-hidden="true">↗</span></button>
-            </div>
-            <div className="hero-art" aria-hidden="true">
-              <div className="hero-orbit hero-orbit--one" /><div className="hero-orbit hero-orbit--two" />
-              <div className="hero-disc"><span>EXHO</span></div>
-              <span className="hero-star hero-star--one">✳</span><span className="hero-star hero-star--two">✦</span>
-              <span className="hero-coordinate">SOUND / 001</span>
-            </div>
-            <div className="hero-index">01 <span /> 04</div>
+          {activeNav === "Search" ? <section className="search-page">
+            <span className="eyebrow">FIND YOUR NEXT REPEAT</span><h2>Search music</h2>
+            <form className="music-search-form" onSubmit={runSearch}><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Track, artist or album..." aria-label="Search tracks" /><button type="submit" disabled={searching}>{searching ? "Searching…" : "Search"}</button></form>
+            <p className="search-disclaimer">Catalogue results currently use iTunes. Playback is limited to the preview audio supplied by the provider.</p>
+            {searchError && <div className="search-message" role="status">{searchError}</div>}
+            {results.length > 0 && <><div className="section-heading"><div><span className="eyebrow">MATCHES</span><h2>Search results</h2></div><span className="coming-label">{results.length} TRACKS</span></div><TrackRows tracks={results} /></>}
+          </section> : activeNav === "Library" ? <section className="library-page">
+            <span className="eyebrow">YOUR COLLECTION, STORED HERE</span><h2>Your library</h2>
+            <div className="library-tabs">{(["Liked", "Playlists", "Recently played"] as LibraryTab[]).map((tab) => <button type="button" className={libraryTab === tab ? "is-active" : ""} key={tab} onClick={() => setLibraryTab(tab)}>{tab}</button>)}</div>
+            {libraryError && <div className="search-message" role="status">{libraryError}</div>}
+            {libraryBusy ? <div className="search-message">Loading your library…</div> : libraryTab === "Liked" ? likedTracks.length ? <TrackRows tracks={likedTracks} /> : <div className="empty-state"><span className="empty-symbol">♡</span><div><strong>No liked tracks yet.</strong><p>Save tracks with the heart button in Search and they will appear here.</p></div></div>
+            : libraryTab === "Recently played" ? recentTracks.length ? <TrackRows tracks={recentTracks} /> : <div className="empty-state"><span className="empty-symbol">◷</span><div><strong>Your listening history is empty.</strong><p>Tracks you play will appear here on this device.</p></div></div>
+            : <><form className="playlist-create" onSubmit={createPlaylist}><input aria-label="New playlist name" placeholder="Name your playlist…" value={newPlaylistName} onChange={(event) => setNewPlaylistName(event.target.value)} /><button type="submit">Create playlist</button></form>
+              {selectedPlaylist && activePlaylist ? <div className="playlist-detail"><div className="section-heading"><div><span className="eyebrow">PLAYLIST</span><h2>{activePlaylist.name}</h2></div><button className="text-link" type="button" onClick={() => setSelectedPlaylist(null)}>All playlists</button></div><button className="text-link" type="button" onClick={() => void deletePlaylist(activePlaylist.id)}>Delete playlist</button>{activePlaylistTracks.length ? <TrackRows tracks={activePlaylistTracks} removeFrom={activePlaylist.id} /> : <div className="search-message">This playlist is empty. Search for tracks and use the playlist selector on a result to add them.</div>}</div>
+              : playlists.length ? <div className="playlist-list">{playlists.map((list) => <div className="playlist-row" key={list.id}><button type="button" onClick={() => setSelectedPlaylist(list.id)}><span className="playlist-art">♫</span><span><strong>{list.name}</strong><small>{list.trackIds.length} tracks</small></span></button><button className="result-like" type="button" aria-label={`Delete ${list.name}`} onClick={() => void deletePlaylist(list.id)}>×</button></div>)}</div> : <div className="empty-state"><span className="empty-symbol">♫</span><div><strong>No playlists yet.</strong><p>Create a playlist to organise tracks saved on this device.</p></div></div>}</>}
+          </section> : <><section className="hero-section">
+            <div className="hero-copy"><span className="pill-label"><span className="status-dot" /> THE SOUND OF NOW</span><h2>Find your<br /><em>frequency.</em></h2><p>A space for the songs that feel like you.</p><button className="primary-button" type="button" onClick={() => setActiveNav("Search")}>Find music <span aria-hidden="true">↗</span></button></div>
+            <div className="hero-art" aria-hidden="true"><div className="hero-orbit hero-orbit--one" /><div className="hero-orbit hero-orbit--two" /><div className="hero-disc"><span>EXHO</span></div><span className="hero-star hero-star--one">✳</span><span className="hero-star hero-star--two">✦</span><span className="hero-coordinate">SOUND / 001</span></div><div className="hero-index">01 <span /> 04</div>
           </section>
-
-          <section className="section-block">
-            <div className="section-heading">
-              <div><span className="eyebrow">A LITTLE BIT OF EVERYTHING</span><h2>Quick picks</h2></div>
-              <button className="text-link" type="button" onClick={() => setActiveNav("Explore")}>See all <span>↗</span></button>
-            </div>
-            <div className="quick-grid">
-              {["Late night drive", "Soft focus", "New energy", "Slow mornings"].map((name, index) => (
-                <button className="quick-card" key={name} type="button">
-                  <Artwork tone={["one", "two", "three", "four"][index]} />
-                  <span>{name}</span><span className="quick-arrow">↗</span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section className="section-block trending-block">
-            <div className="section-heading">
-              <div><span className="eyebrow">WHAT'S MOVING</span><h2>Trending now</h2></div>
-              <span className="coming-label">DISCOVERY COMING NEXT</span>
-            </div>
-            <div className="empty-state">
-              <span className="empty-symbol">✳</span>
-              <div><strong>Your next favourite is out there.</strong><p>Music discovery and live catalogue results arrive in the next build step.</p></div>
-            </div>
-          </section>
+          <section className="section-block"><div className="section-heading"><div><span className="eyebrow">A LITTLE BIT OF EVERYTHING</span><h2>Quick picks</h2></div><button className="text-link" type="button" onClick={() => setActiveNav("Search")}>Find tracks <span>↗</span></button></div><div className="quick-grid">{["Late night drive", "Soft focus", "New energy", "Slow mornings"].map((name, index) => <button className="quick-card" key={name} type="button" onClick={() => { setQuery(name); setActiveNav("Search"); }}><Artwork tone={["one", "two", "three", "four"][index]} /><span>{name}</span><span className="quick-arrow">↗</span></button>)}</div></section>
+          <section className="section-block trending-block"><div className="section-heading"><div><span className="eyebrow">WHAT'S MOVING</span><h2>Trending now</h2></div><span className="coming-label">DISCOVERY COMING NEXT</span></div><div className="empty-state"><span className="empty-symbol">✳</span><div><strong>Your next favourite is out there.</strong><p>Live charts and personalised discovery are planned for a later build.</p></div></div></section></>}
         </div>
       </main>
-
-      <nav className="mobile-nav" aria-label="Mobile navigation">
-        {navItems.map((item) => (
-          <button className={activeNav === item.label ? "is-active" : ""} key={item.label} onClick={() => setActiveNav(item.label)} type="button">
-            <span aria-hidden="true">{item.icon}</span><small>{item.label}</small>
-          </button>
-        ))}
-      </nav>
-
+      <nav className="mobile-nav" aria-label="Mobile navigation">{navItems.map((item) => <button className={activeNav === item.label ? "is-active" : ""} key={item.label} onClick={() => setActiveNav(item.label)} type="button"><span aria-hidden="true">{item.icon}</span><small>{item.label}</small></button>)}</nav>
       <footer className="mini-player" aria-label="Music player">
-        <div className="mini-track">
-          {player.currentTrack?.artworkUrl
-            ? <img className="mini-art-image" src={player.currentTrack.artworkUrl} alt="" />
-            : <Artwork tone="placeholder" className="mini-art" />}
-          <div className="mini-track-copy">
-            <strong>{player.currentTrack?.title ?? "Nothing playing yet"}</strong>
-            <span>{player.currentTrack ? player.currentTrack.artists.join(", ") || "Unknown artist" : "Choose a track to get started"}</span>
-            {player.currentTrack?.playbackAvailability === "preview" && <small>PREVIEW</small>}
-            {player.error && <small className="player-error">{player.error}</small>}
-          </div>
-        </div>
-        <div className="mini-controls">
-          <button type="button" aria-label="Previous track" disabled={!player.currentTrack} onClick={() => void playerEngine.previous().catch(() => undefined)}>◀</button>
-          <button className="play-button" type="button" aria-label={player.isPlaying ? "Pause" : "Play"} disabled={!player.currentTrack} onClick={() => void playerEngine.toggle().catch(() => undefined)}>{player.isPlaying ? "Ⅱ" : "▶"}</button>
-          <button type="button" aria-label="Next track" disabled={!player.currentTrack || player.queueIndex >= player.queue.length - 1} onClick={() => void playerEngine.next().catch(() => undefined)}>▶</button>
-        </div>
-        <div className="mini-progress-wrap">
-          <span>{formatTime(player.currentTime)}</span>
-          <input className="mini-progress" aria-label="Seek playback" type="range" min="0" max={player.duration || 0} step="0.1" value={Math.min(player.currentTime, player.duration || 0)} disabled={!player.currentTrack || !player.duration} onChange={(event) => playerEngine.seek(Number(event.target.value))} />
-          <span>{formatTime(player.duration)}</span>
-        </div>
-        <div className="mini-extra">
-          <button type="button" aria-label={player.muted ? "Unmute" : "Mute"} onClick={() => playerEngine.toggleMute()}>{player.muted ? "◖×" : "◖))"}</button>
-          <input aria-label="Volume" type="range" min="0" max="1" step="0.01" value={player.muted ? 0 : player.volume} onChange={(event) => playerEngine.setVolume(Number(event.target.value))} />
-        </div>
+        <div className="mini-track">{player.currentTrack?.artworkUrl ? <img className="mini-art-image" src={player.currentTrack.artworkUrl} alt="" /> : <Artwork tone="placeholder" className="mini-art" />}<div className="mini-track-copy"><strong>{player.currentTrack?.title ?? "Nothing playing yet"}</strong><span>{player.currentTrack ? player.currentTrack.artists.join(", ") || "Unknown artist" : "Choose a track to get started"}</span>{player.currentTrack?.playbackAvailability === "preview" && <small>PREVIEW</small>}{player.error && <small className="player-error">{player.error}</small>}</div></div>
+        <div className="mini-controls"><button type="button" aria-label="Previous track" disabled={!player.currentTrack} onClick={() => void playerEngine.previous().catch(() => undefined)}>◀</button><button className="play-button" type="button" aria-label={player.isPlaying ? "Pause" : "Play"} disabled={!player.currentTrack} onClick={() => void playerEngine.toggle().catch(() => undefined)}>{player.isPlaying ? "Ⅱ" : "▶"}</button><button type="button" aria-label="Next track" disabled={!player.currentTrack || player.queueIndex >= player.queue.length - 1} onClick={() => void playerEngine.next().catch(() => undefined)}>▶</button></div>
+        <div className="mini-progress-wrap"><span>{formatTime(player.currentTime)}</span><input className="mini-progress" aria-label="Seek playback" type="range" min="0" max={player.duration || 0} step="0.1" value={Math.min(player.currentTime, player.duration || 0)} disabled={!player.currentTrack || !player.duration} onChange={(event) => playerEngine.seek(Number(event.target.value))} /><span>{formatTime(player.duration)}</span></div>
+        <div className="mini-extra"><button type="button" aria-label={player.muted ? "Unmute" : "Mute"} onClick={() => playerEngine.toggleMute()}>{player.muted ? "◖×" : "◖))"}</button><input aria-label="Volume" type="range" min="0" max="1" step="0.01" value={player.muted ? 0 : player.volume} onChange={(event) => playerEngine.setVolume(Number(event.target.value))} /></div>
       </footer>
     </div>
   );
 }
-
 export default App;
