@@ -42,6 +42,14 @@ export const musicApi = {
     return deduplicateTracks(results.flatMap((result) => result.tracks));
   },
 
+  async lookupArtist(artistId: number, options: SearchOptions = {}): Promise<Track[]> {
+    return deduplicateTracks(await itunesProvider.lookupArtist(artistId, options));
+  },
+
+  async lookupAlbum(collectionId: number, options: SearchOptions = {}): Promise<Track[]> {
+    return deduplicateTracks(await itunesProvider.lookupAlbum(collectionId, options));
+  },
+
   getProviders(): string[] {
     return providers.map((provider) => provider.id);
   },
