@@ -6,14 +6,20 @@ import androidx.media3.session.MediaSessionService
 
 class ExhoPlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
+
     override fun onCreate() {
         super.onCreate()
         val player = ExoPlayer.Builder(this).build()
         mediaSession = MediaSession.Builder(this, player).build()
     }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+
     override fun onDestroy() {
-        mediaSession?.run { player.release(); release() }
+        mediaSession?.let { session ->
+            session.player.release()
+            session.release()
+        }
         mediaSession = null
         super.onDestroy()
     }

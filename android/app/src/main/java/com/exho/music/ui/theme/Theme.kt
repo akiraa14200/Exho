@@ -6,12 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 private val ExhoColors = darkColorScheme(
-    primary = Color(0xFFD2F878),
-    onPrimary = Color(0xFF17200D),
-    secondary = Color(0xFF8FC9A5),
-    background = Color(0xFF0B100D),
+    primary = Color(0xFFD5F77B),
+    onPrimary = Color(0xFF101610),
+    secondary = Color(0xFF9BCB9E),
+    background = Color(0xFF080D09),
     surface = Color(0xFF111813),
-    onSurface = Color(0xFFF2F5F0)
+    onBackground = Color(0xFFF5F8F2),
+    onSurface = Color(0xFFF5F8F2)
 )
 
 @Composable
